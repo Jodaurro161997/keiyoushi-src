@@ -37,7 +37,6 @@ jobs:
             echo '!/src/*'
             sed 's#^#/src/#; s#$#/#' modulos.txt
             echo EOF
-            echo "tareas=$(sed 's#^#:src:#; s#/#:#g; s#$#:assembleRelease#' modulos.txt | tr '\n' ' ')"
           } >> "$GITHUB_OUTPUT"
 
       - name: Descargar keiyoushi/extensions-source
@@ -52,6 +51,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python config/scripts/aplicar_parches.py config/parches.txt fuente
+
+      - name: Omitir extensiones que ya no existen en upstream
+        id: tareas
+        run: |
+          : > existentes.txt
+          while read -r m; do
+            if [ -d "fuente/src/$m" ]; then
+              echo "$m" >> existentes.txt
+            else
+              echo "::warning::$m ya no existe en keiyoushi/extensions-source; se omite (quítala de extensiones.txt)"
+            fi
+          done < modulos.txt
+          echo "tareas=$(sed 's#^#:src:#; s#/#:#g; s#$#:assembleRelease#' existentes.txt | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v5
         with:
@@ -70,13 +82,17 @@ jobs:
         run: |
           echo "$SIGNING_KEY" | base64 -d > signingkey.jks
           # --continue: si una extensión no compila, se publican las demás
-          ./gradlew --continue ${{ steps.modulos.outputs.tareas }} \
+          ./gradlew --continue ${{ steps.tareas.outputs.tareas }} \
             || echo "::warning::Alguna extensión no compiló; revisa el log de este paso"
           rm signingkey.jks
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
       - name: Generar índice
         run: |
-          pip install protobuf
+          python -m pip install --upgrade protobuf
           python config/scripts/publicar.py fuente salida
 
       - name: Publicar en la rama repo

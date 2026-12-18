@@ -5,10 +5,10 @@
 es/olympusscanlation
 es/emperorscan
 es/leercapitulo
-es/gremorymangas
+# es/gremorymangas  (eliminada en upstream como fuente muerta, keiyoushi #19927)
 es/hadesnofansub
 es/heavenmanga
-es/manhuaonline
+# es/manhuaonline   (eliminada en upstream como fuente muerta, keiyoushi #19927)
 
 # Catálogos grandes en español
 es/manhwaweb
